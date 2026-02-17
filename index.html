@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HSK3 第3课 互动学习应用</title>
+    <!-- React & ReactDOM -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .perspective-1000 { perspective: 1000px; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .transform-style-3d { transform-style: preserve-3d; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        const HSK3_DATA = {
+            title: "桌子上放着很多饮料",
+            uzTitle: "Stol ustiga juda ko'p ichimliklar qo'yilgan",
+            subtitle: "Dilfuza Kāng lǎo shī bilan xitoy tilini o'rganmiz",
+            copyright: "© 2026 Dilfuza Kāng lǎo shī (telegram@diffila)",
+            vocabulary: [
+                { word: "还是", pinyin: "háishi", uz: "yoki (so'roq gaplarda)", ru: "или (в вопросах)", en: "or (in questions)", type: "bog'." },
+                { word: "爬山", pinyin: "pá shān", uz: "tog'ga chiqmoq", ru: "ходить в горы", en: "to climb a mountain", type: "fe'l" },
+                { word: "小心", pinyin: "xiǎoxīn", uz: "ehtiyot bo'lmoq", ru: "осторожный", en: "careful", type: "sif." },
+                { word: "裤子", pinyin: "kùzi", uz: "shim", ru: "брюки, штаны", en: "pants", type: "ot" },
+                { word: "记得", pinyin: "jìde", uz: "eslamoq", ru: "помнить", en: "to remember", type: "fe'l" },
+                { word: "衬衫", pinyin: "chènshān", uz: "erkaklar ko'ylagi", ru: "рубашка", en: "shirt", type: "ot" },
+                { word: "新鲜", pinyin: "xīnxiān", uz: "barra, yangi", ru: "свежий", en: "fresh", type: "sif." },
+                { word: "甜", pinyin: "tián", uz: "shirin", ru: "сладкий", en: "sweet", type: "sif." },
+                { word: "饮料", pinyin: "yǐnliào", uz: "ichimlik", ru: "напиток", en: "beverage/drink", type: "ot" },
+                { word: "或者", pinyin: "huòzhě", uz: "yoki (darak gaplarda)", ru: "или (в утверждениях)", en: "or (in statements)", type: "bog'." },
+                { word: "舒服", pinyin: "shūfu", uz: "yoqimli, huzurli", ru: "комфортный", en: "comfortable", type: "sif." },
+                { word: "元", pinyin: "yuán", uz: "yuan pul birligi", ru: "юань", en: "yuan", type: "his.s." },
+                { word: "条", pinyin: "tiáo", uz: "hisob so'z (shimlar uchun)", ru: "сч. сл. (для брюк)", en: "measure word (for pants)", type: "his.s." },
+                { word: "只", pinyin: "zhǐ", uz: "faqat", ru: "только", en: "only", type: "rav." },
+                { word: "花茶", pinyin: "huāchá", uz: "gulli choy", ru: "цветочный чай", en: "flower tea", type: "ot" },
+                { word: "绿茶", pinyin: "lǜchá", uz: "ko'k choy", ru: "зеленый чай", en: "green tea", type: "ot" }
+            ],
+            grammar: [
+                {
+                    id: "haishi-huozhe",
+                    title: "还是 vs 或者",
+                    explanation: {
+                        uz: "Ikkalasi ham 'yoki' degan ma'noni anglatadi, lekin '还是' so'roq gaplarda, '或者' esa darak gaplarda ishlatiladi.",
+                        ru: "Оба слова означают 'или', но '还是' используется в вопросах, а '或者' — в утверждениях.",
+                        en: "Both mean 'or', but '还是' is used in questions and '或者' in statements."
+                    },
+                    examples: [
+                        { cn: "你要喝咖啡还是喝茶？", pinyin: "Nǐ yào hē kāfēi háishi hē chá?", uz: "Siz kofe ichasizmi yoki choy?", ru: "Ты хочешь кофе или чай?", en: "Do you want coffee or tea?" },
+                        { cn: "茶或者咖啡都可以。", pinyin: "Chá huòzhě kāfēi dōu kěyǐ.", uz: "Choy yoki kofe - har ikkalasi ham bo'laveradi.", ru: "Чай или кофе — и то и другое подойдет.", en: "Tea or coffee, both are fine." }
+                    ]
+                },
+                {
+                    id: "zhe",
+                    title: "存现句 (Existential Structure)",
+                    explanation: {
+                        uz: "O'rin-joy + Fe'l + 着 + Ot. Biror joyda biror narsa borligini bildiradi.",
+                        ru: "Выражает наличие предмета в определенном месте. Формула: Место + Глагол + 着 + Предмет.",
+                        en: "Expresses existence at a place. Structure: Location + Verb + 着 + Object."
+                    },
+                    structure: "Location + Verb + 着 + Object",
+                    examples: [
+                        { cn: "桌子上放着很多饮料。", pinyin: "Zhuōzi shang fàngzhe hěn duō yǐnliào.", uz: "Stol ustiga juda ko'p ichimliklar qo'yilgan.", ru: "На столе стоит много напитков.", en: "There are many drinks on the table." },
+                        { cn: "上面写着320元。", pinyin: "Shàngmian xiězhe sān bǎi èrshí yuán.", uz: "Tepasida 320 yuan deb yozilgan.", ru: "На нем написано 320 юаней.", en: "It says 320 yuan on it." }
+                    ]
+                }
+            ],
+            dialogues: [
+                {
+                    id: 1,
+                    location: "在小丽家 (Shao Lining uyida)",
+                    lines: [
+                        { role: "小刚", cn: "明天是晴天还是阴天？", pinyin: "Míngtiān shì qíngtiān háishi yīntiān?", uz: "Ertaga kun ochiq bo'ladimi yoki bulutlimi?", ru: "Завтра будет солнечно или пасмурно?", en: "Is it sunny or cloudy tomorrow?" },
+                        { role: "小丽", cn: "阴天，电视上说多云。怎么了？有事？", pinyin: "Yīntiān, diànshì shang shuō duōyún. Zěnme le? Yǒu shì?", uz: "Bulutli, televizorda ham bulutli bo'ladi dedi. Tinchlikmi? Ishing bormi?", ru: "Пасмурно, по телевизору сказали облачно. Что такое? Есть дело?", en: "Cloudy, the TV said it'll be cloudy. What's up? Something happened?" },
+                        { role: "小刚", cn: "没事，我们明天要去爬山。", pinyin: "Méi shì, wǒmen míngtiān yào qù pá shān.", uz: "Tinchlik, ertaga tog'ga chiqmoqchimiz.", ru: "Ничего, мы завтра собираемся в горы.", en: "Nothing, we're going to climb a mountain tomorrow." },
+                        { role: "小丽", cn: "爬山的时候要小心点儿。", pinyin: "Pá shān de shíhou yào xiǎoxīn diǎnr.", uz: "Tog'ga chiqayotganda ehtiyot bo'ling.", ru: "Будь осторожнее во время подъема.", en: "Be careful when climbing." },
+                        { role: "小刚", cn: "好，你也去吗？", pinyin: "Hǎo, nǐ yě qù ma?", uz: "Yaxshi, sen ham borasanmi?", ru: "Хорошо, ты тоже пойдешь?", en: "OK, are you going too?" },
+                        { role: "小丽", cn: "我不去，我有事。", pinyin: "Wǒ bú qù, wǒ yǒu shì.", uz: "Men bormayman, ishim bor.", ru: "Я не пойду, у меня дела.", en: "I'm not going, I have things to do." }
+                    ]
+                },
+                {
+                    id: 2,
+                    location: "在商场 (Do'konda)",
+                    lines: [
+                        { role: "周太太", cn: "你觉得这条裤子怎么样？", pinyin: "Nǐ juéde zhè tiáo kùzi zěnmeyàng?", uz: "Sizningcha bu shim qanday?", ru: "Как тебе эти брюки?", en: "What do you think of these pants?" },
+                        { role: "周明", cn: "我记得你已经有两条这样的裤子了。", pinyin: "Wǒ jìde nǐ yǐjīng yǒu liǎng tiáo zhèyàng de kùzi le.", uz: "Esimda bor, senda allaqachon shunday shimlardan ikkita bor.", ru: "Я помню, что у тебя уже есть двое таких брюк.", en: "I remember you already have two pairs of pants like these." },
+                        { role: "周太太", cn: "那我们再看看别的。", pinyin: "Nà wǒmen zài kànkan biéde.", uz: "Unda boshqalarini ko'ramiz.", ru: "Тогда давай посмотрим что-нибудь другое.", en: "Then let's look at something else." },
+                        { role: "周明", cn: "这件衬衫怎么样？", pinyin: "Zhè jiàn chènshān zěnmeyàng?", uz: "Bu ko'ylak qanday?", ru: "Как насчет этой рубашки?", en: "How about this shirt?" },
+                        { role: "周太太", cn: "还不错，多少钱？", pinyin: "Hái búcuò, duōshao qián?", uz: "Yomon emas, qancha turadi?", ru: "Неплохо, сколько стоит?", en: "Not bad, how much is it?" },
+                        { role: "周明", cn: "这上面写着320元。", pinyin: "Zhè shàngmian xiězhe sān bǎi èrshí yuán.", uz: "Buning ustiga 320 yuan deb yozilgan.", ru: "Здесь написано 320 юаней.", en: "It says 320 yuan on here." },
+                        { role: "周太太", cn: "买一件。", pinyin: "Mǎi yí jiàn.", uz: "Bittasini sotib olamiz.", ru: "Купим одну.", en: "Let's buy one." }
+                    ]
+                },
+                {
+                    id: 3,
+                    location: "在水果店 (Meva do'konida)",
+                    lines: [
+                        { role: "周太太", cn: "这些水果真新鲜，我们买西瓜还是苹果？", pinyin: "Zhèxiē shuǐguǒ zhēn xīnxiān, wǒmen mǎi xīguā háishi píngguǒ?", uz: "Bu mevalar juda barra ekan, biz tarvuz olamizami yoki olma?", ru: "Эти фрукты такие свежие, купим арбуз или яблоки?", en: "These fruits are so fresh, shall we buy watermelon or apples?" },
+                        { role: "周明", cn: "西瓜吧。你看，这上面写着“西瓜不甜不要钱”。", pinyin: "Xīguā ba. Nǐ kàn, zhè shàngmian xiězhe “xīguā bù tián bú yào qián”.", uz: "Tarvuz olamiz. Qara, bu yerda 'Tarvuz shirin bo'lmasa pul olinmaydi' deb yozilgan.", ru: "Арбуз. Смотри, здесь написано: 'Если арбуз не сладкий — денег не берем'.", en: "Watermelon. Look, it says here 'If the watermelon isn't sweet, no pay'." },
+                        { role: "周太太", cn: "那我们买一个大点儿的吧。", pinyin: "Nà wǒmen mǎi yí ge dà diǎnr de ba.", uz: "Unda bitta kattarog'ini olaylik.", ru: "Тогда давай купим тот, что побольше.", en: "Then let's buy a bigger one." },
+                        { role: "周明", cn: "再买几个苹果。", pinyin: "Zài mǎi jǐ ge píngguǒ.", uz: "Yana bir nechta olma ham olaylik.", ru: "И еще несколько яблок.", en: "And buy a few more apples." },
+                        { role: "周太太", cn: "好啊，今天晚上只吃水果不吃饭！", pinyin: "Hǎo a, jīntiān wǎnshang zhǐ chī shuǐguǒ bù chī fàn!", uz: "Yaxshi, bugun kechqurun faqat meva yeymiz, ovqat yemaymiz!", ru: "Хорошо, сегодня вечером будем есть только фрукты вместо ужина!", en: "Great, tonight we'll only eat fruit and no meal!" }
+                    ]
+                },
+                {
+                    id: 4,
+                    location: "在休息室 (Dam olish xonasida)",
+                    lines: [
+                        { role: "小丽", cn: "桌子上放着很多饮料，你喝什么？", pinyin: "Zhuōzi shang fàngzhe hěn duō yǐnliào, nǐ hē shénme?", uz: "Stol ustiga juda ko'p ichimliklar qo'yilgan, nima ichasan?", ru: "На столе много напитков, что будешь пить?", en: "There are many drinks on the table, what would you like?" },
+                        { role: "小刚", cn: "茶或者咖啡都可以。你呢？你喝什么？", pinyin: "Chá huòzhě kāfēi dōu kěyǐ. Nǐ ne? Nǐ hē shénme?", uz: "Choy yoki kofe bo'laveradi. Senchi? Sen nima ichasan?", ru: "Чай или кофе, все равно. А ты? Что ты будешь?", en: "Tea or coffee, either is fine. And you? What will you drink?" },
+                        { role: "小丽", cn: "我喝茶，茶是我的最爱。天冷了或者工作累了的时候，喝杯热茶会很舒服。", pinyin: "Wǒ hē chá, chá shì wǒ de zuì ài. Tiān lěngle huòzhě gōngzuò lèile de shíhou, hē bēi rè chá huì hěn shūfu.", uz: "Men choy ichaman, choy mening eng yaxshi ko'rgan ichimligim. Kun soviganda yoki ishdan charchaganda issiq choy ichish juda huzurbaxsh.", ru: "Я буду чай, это мой любимый напиток. Когда холодно или когда устаешь на работе, выпить чашку горячего чая — очень приятно.", en: "I'll have tea, it's my favorite. When it's cold or when I'm tired from work, drinking a cup of hot tea feels very comfortable." },
+                        { role: "小刚", cn: "你喜欢喝什么茶？", pinyin: "Nǐ xǐhuan hē shénme chá?", uz: "Sen qanday choyni yaxshi ko'rasan?", ru: "Какой чай ты любишь?", en: "What kind of tea do you like?" },
+                        { role: "小丽", cn: "花茶、绿茶、红茶，我都喜欢。", pinyin: "Huāchá, lǜchá, hóngchá, wǒ dōu xǐhuan.", uz: "Gulli choy, ko'k choy, qora choy - hammasini yaxshi ko'raman.", ru: "Цветочный, зеленый, черный — мне нравятся все.", en: "Flower tea, green tea, black tea, I like them all." }
+                    ]
+                }
+            ]
+        };
+
+        // Icon Components mapping to Lucide
+        const Icon = ({ name, className, size = 22 }) => {
+            useEffect(() => {
+                if (window.lucide) window.lucide.createIcons();
+            }, [name]);
+            return <i data-lucide={name} className={className} style={{ width: size, height: size }}></i>;
+        };
+
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('home');
+            const [showPinyin, setShowPinyin] = useState(true);
+            const [activeDialogue, setActiveDialogue] = useState(0);
+
+            // Vocab Flashcard State
+            const [vocabIndex, setVocabIndex] = useState(0);
+            const [isFlipped, setIsFlipped] = useState(false);
+            const [vocabViewMode, setVocabViewMode] = useState('flashcard');
+
+            // Vocab Test State
+            const [vTestIndex, setVTestIndex] = useState(0);
+            const [vTestScore, setVTestScore] = useState(0);
+            const [vTestFinished, setVTestFinished] = useState(false);
+            const [vTestOptions, setVTestOptions] = useState([]);
+            const [vSelectedOption, setVSelectedOption] = useState(null);
+            const [vShowFeedback, setVShowFeedback] = useState(false);
+
+            useEffect(() => {
+                if (activeTab === 'vocabTest' && !vTestFinished) {
+                    const correct = HSK3_DATA.vocabulary[vTestIndex];
+                    let others = HSK3_DATA.vocabulary
+                        .filter((v) => v.word !== correct.word)
+                        .sort(() => Math.random() - 0.5)
+                        .slice(0, 3);
+                    const combined = [...others, correct].sort(() => Math.random() - 0.5);
+                    setVTestOptions(combined);
+                    setVSelectedOption(null);
+                    setVShowFeedback(false);
+                }
+            }, [activeTab, vTestIndex, vTestFinished]);
+
+            const handleVocabAnswer = (option) => {
+                if (vShowFeedback) return;
+                setVSelectedOption(option);
+                setVShowFeedback(true);
+                if (option.word === HSK3_DATA.vocabulary[vTestIndex].word) {
+                    setVTestScore(prev => prev + 1);
+                }
+            };
+
+            const nextVocabQuestion = () => {
+                if (vTestIndex + 1 < HSK3_DATA.vocabulary.length) {
+                    setVTestIndex(vTestIndex + 1);
+                } else {
+                    setVTestFinished(true);
+                }
+            };
+
+            const renderHome = () => (
+                <div className="space-y-6 animate-in fade-in duration-500 max-w-2xl mx-auto px-4 pt-8">
+                    <div className="bg-gradient-to-br from-indigo-600 to-blue-700 text-white p-8 rounded-3xl shadow-xl relative overflow-hidden">
+                        <div className="relative z-10">
+                            <h1 className="text-3xl font-bold mb-2">{HSK3_DATA.title}</h1>
+                            <p className="text-blue-100 text-lg opacity-90 mb-4">{HSK3_DATA.uzTitle}</p>
+                            
+                            <div className="flex items-center gap-2 bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/20">
+                                <Icon name="user" className="text-blue-300" size={18} />
+                                <p className="text-sm font-medium text-white italic">
+                                    {HSK3_DATA.subtitle}
+                                </p>
+                            </div>
+
+                            <div className="mt-6 flex gap-3">
+                                <span className="bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">HSK 3</span>
+                                <span className="bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">Interactive Study</span>
+                            </div>
+                        </div>
+                        <div className="absolute top-[-10%] right-[-10%] w-64 h-64 bg-white/5 rounded-full blur-3xl"></div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        {[
+                            { id: 'vocab', label: '生词', sub: 'Vocab / Flashcards', icon: 'book-open', color: 'orange' },
+                            { id: 'vocabTest', label: '生词测试', sub: 'Vocab Test', icon: 'trophy', color: 'red' },
+                            { id: 'grammar', label: '语法', sub: 'Grammar', icon: 'pen-tool', color: 'green' },
+                            { id: 'dialogue', label: '课文', sub: 'Texts', icon: 'message-square', color: 'purple' },
+                        ].map((btn) => (
+                            <button 
+                                key={btn.id}
+                                onClick={() => {
+                                    setActiveTab(btn.id);
+                                    if (btn.id === 'vocabTest') {
+                                        setVTestFinished(false);
+                                        setVTestIndex(0);
+                                        setVTestScore(0);
+                                    }
+                                }} 
+                                className="p-4 bg-white border border-gray-100 rounded-2xl shadow-sm hover:shadow-md transition-all flex flex-col items-center gap-2 active:scale-95 text-center group"
+                            >
+                                <div className={`bg-${btn.color}-100 p-3 rounded-full text-${btn.color}-600 group-hover:scale-110 transition-transform`}>
+                                    <Icon name={btn.icon} />
+                                </div>
+                                <div className="flex flex-col">
+                                    <span className="font-bold text-gray-800">{btn.label}</span>
+                                    <span className="text-[10px] text-gray-400 font-medium uppercase tracking-tighter">{btn.sub}</span>
+                                </div>
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            );
+
+            const renderVocab = () => (
+                <div className="space-y-4 pb-12 animate-in slide-in-from-right duration-300 max-w-2xl mx-auto px-4 pt-8">
+                    <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-2">
+                            <button onClick={() => setActiveTab('home')} className="p-2 hover:bg-gray-100 rounded-full"><Icon name="chevron-left" /></button>
+                            <h2 className="text-2xl font-bold">生词 Vocab</h2>
+                        </div>
+                        <div className="flex bg-gray-100 p-1 rounded-xl">
+                            <button onClick={() => setVocabViewMode('flashcard')} className={`p-2 rounded-lg transition-all ${vocabViewMode === 'flashcard' ? 'bg-white shadow text-blue-600' : 'text-gray-400'}`}><Icon name="credit-card" size={18}/></button>
+                            <button onClick={() => setVocabViewMode('list')} className={`p-2 rounded-lg transition-all ${vocabViewMode === 'list' ? 'bg-white shadow text-blue-600' : 'text-gray-400'}`}><Icon name="layout-grid" size={18}/></button>
+                        </div>
+                    </div>
+
+                    {vocabViewMode === 'flashcard' ? (
+                        <div className="flex flex-col items-center gap-6 mt-10">
+                            <div onClick={() => setIsFlipped(!isFlipped)} className="w-full max-w-sm aspect-[4/3] relative perspective-1000 cursor-pointer">
+                                <div className={`w-full h-full transition-all duration-500 transform-style-3d relative ${isFlipped ? 'rotate-y-180' : ''}`}>
+                                    <div className="absolute inset-0 backface-hidden bg-white rounded-3xl border border-gray-100 shadow-lg flex flex-col items-center justify-center p-6 text-center">
+                                        <span className="text-xs font-black text-blue-400 uppercase tracking-widest mb-4">Front / 正面</span>
+                                        <h3 className="text-6xl font-bold text-gray-800">{HSK3_DATA.vocabulary[vocabIndex].word}</h3>
+                                        <p className="mt-8 text-slate-300 text-sm italic">Click to flip</p>
+                                    </div>
+                                    <div className="absolute inset-0 backface-hidden rotate-y-180 bg-white rounded-3xl border border-blue-100 shadow-lg flex flex-col items-center justify-center p-6 text-center">
+                                        <span className="text-xs font-black text-green-400 uppercase tracking-widest mb-4">Back / 背面</span>
+                                        <p className="text-2xl text-blue-600 font-bold mb-2">{HSK3_DATA.vocabulary[vocabIndex].pinyin}</p>
+                                        <div className="space-y-2 text-gray-600 mt-4">
+                                            <p className="text-sm">🇺🇿 {HSK3_DATA.vocabulary[vocabIndex].uz}</p>
+                                            <p className="text-sm">🇷🇺 {HSK3_DATA.vocabulary[vocabIndex].ru}</p>
+                                            <p className="text-sm">🇬🇧 {HSK3_DATA.vocabulary[vocabIndex].en}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-6 mt-4">
+                                <button disabled={vocabIndex === 0} onClick={() => { setVocabIndex(vocabIndex - 1); setIsFlipped(false); }} className="p-4 bg-white rounded-full shadow-md text-gray-400 disabled:opacity-20"><Icon name="chevron-left" size={24} /></button>
+                                <span className="font-bold text-gray-500">{vocabIndex + 1} / {HSK3_DATA.vocabulary.length}</span>
+                                <button disabled={vocabIndex === HSK3_DATA.vocabulary.length - 1} onClick={() => { setVocabIndex(vocabIndex + 1); setIsFlipped(false); }} className="p-4 bg-white rounded-full shadow-md text-gray-400 disabled:opacity-20"><Icon name="chevron-right" size={24} /></button>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="space-y-4">
+                            {HSK3_DATA.vocabulary.map((item, index) => (
+                                <div key={index} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-50 group">
+                                    <div className="flex justify-between items-start mb-2">
+                                        <div><span className="text-2xl font-bold text-gray-800">{item.word}</span><span className="ml-3 text-blue-500 font-medium">{item.pinyin}</span></div>
+                                        <div className="text-[10px] bg-gray-100 px-2 py-1 rounded text-gray-500 font-bold uppercase">{item.type}</div>
+                                    </div>
+                                    <div className="text-sm text-gray-700 space-y-1 mt-3">
+                                        <p>🇺🇿 {item.uz}</p><p>🇷🇺 {item.ru}</p><p>🇬🇧 {item.en}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            );
+
+            const renderVocabTest = () => {
+                const currentWord = HSK3_DATA.vocabulary[vTestIndex];
+                
+                return (
+                    <div className="max-w-md mx-auto py-8 animate-in zoom-in duration-300 px-4">
+                        {!vTestFinished ? (
+                            <div className="bg-white p-8 rounded-3xl shadow-xl border border-gray-100">
+                                <div className="flex justify-between items-center mb-8">
+                                    <h2 className="text-2xl font-bold text-red-600">生词测试</h2>
+                                    <span className="bg-red-50 text-red-600 px-3 py-1 rounded-full text-xs font-black">{vTestIndex + 1} / {HSK3_DATA.vocabulary.length}</span>
+                                </div>
+                                <div className="mb-10 text-center">
+                                    <span className="text-xs font-black text-gray-300 uppercase tracking-[0.2em] mb-2 block">Choose correct translation</span>
+                                    <p className="text-5xl font-black text-gray-800 mb-4">{currentWord.word}</p>
+                                    <div className="h-1 w-12 bg-red-500 rounded-full mx-auto"></div>
+                                </div>
+                                <div className="grid grid-cols-1 gap-4">
+                                    {vTestOptions.map((option, i) => {
+                                        const isCorrect = option.word === currentWord.word;
+                                        const isSelected = vSelectedOption?.word === option.word;
+                                        
+                                        let btnClass = "w-full p-4 text-left border-2 rounded-2xl transition-all font-bold text-sm flex justify-between items-center ";
+                                        if (!vShowFeedback) {
+                                            btnClass += "border-gray-50 hover:border-red-500 hover:bg-red-50";
+                                        } else {
+                                            if (isCorrect) btnClass += "border-green-500 bg-green-50 text-green-700 shadow-sm";
+                                            else if (isSelected && !isCorrect) btnClass += "border-red-500 bg-red-50 text-red-700";
+                                            else btnClass += "border-gray-50 opacity-50";
+                                        }
+
+                                        return (
+                                            <button key={i} onClick={() => handleVocabAnswer(option)} className={btnClass} disabled={vShowFeedback}>
+                                                <span className="flex-1">{option.uz}</span>
+                                                {vShowFeedback && isCorrect && <Icon name="check" size={18} className="text-green-600" />}
+                                                {vShowFeedback && isSelected && !isCorrect && <Icon name="alert-circle" size={18} className="text-red-600" />}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                {vShowFeedback && (
+                                    <div className="mt-8 animate-in slide-in-from-bottom duration-300">
+                                        <div className={`p-4 rounded-2xl mb-6 flex items-start gap-3 ${vSelectedOption.word === currentWord.word ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                            {vSelectedOption.word === currentWord.word ? <Icon name="check" className="mt-1" size={20} /> : <Icon name="alert-circle" className="mt-1" size={20} />}
+                                            <div>
+                                                <p className="font-black uppercase text-xs tracking-wider mb-1">
+                                                    {vSelectedOption.word === currentWord.word ? "To'g'ri! (Correct!)" : "Xato! (Wrong!)"}
+                                                </p>
+                                                <p className="text-sm font-medium leading-relaxed">
+                                                    <span className="font-bold">{currentWord.word} ({currentWord.pinyin})</span> ning ma'nosi:<br/>
+                                                    🇺🇿 {currentWord.uz}<br/>
+                                                    🇷🇺 {currentWord.ru}<br/>
+                                                    🇬🇧 {currentWord.en}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <button onClick={nextVocabQuestion} className="w-full bg-red-600 text-white py-4 rounded-2xl font-bold shadow-lg flex items-center justify-center gap-2">
+                                            Keyingisi (Next) <Icon name="chevron-right" size={18} />
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="bg-white p-10 rounded-3xl shadow-xl text-center">
+                                <div className="w-24 h-24 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-6"><Icon name="trophy" size={48} /></div>
+                                <h2 className="text-3xl font-black mb-2 text-gray-800">测试结束!</h2>
+                                <div className="inline-block px-10 py-6 bg-red-50 rounded-3xl mb-10">
+                                    <div className="text-6xl font-black text-red-600">{vTestScore} / {HSK3_DATA.vocabulary.length}</div>
+                                    <p className="text-xs font-bold text-red-400 mt-2 uppercase tracking-widest">Correct Answers</p>
+                                </div>
+                                <button onClick={() => setActiveTab('home')} className="w-full bg-red-600 text-white py-5 rounded-2xl font-bold">Return Home</button>
+                            </div>
+                        )}
+                    </div>
+                );
+            };
+
+            const renderGrammar = () => (
+                <div className="space-y-8 pb-12 animate-in slide-in-from-right duration-300 max-w-2xl mx-auto px-4 pt-8">
+                    <div className="flex items-center gap-2"><button onClick={() => setActiveTab('home')} className="p-2 hover:bg-gray-100 rounded-full"><Icon name="chevron-left" /></button><h2 className="text-2xl font-bold">语法 Grammar</h2></div>
+                    {HSK3_DATA.grammar.map((item) => (
+                        <div key={item.id} className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+                            <h3 className="text-xl font-bold text-blue-700 mb-4 border-b pb-2 flex items-center gap-2"><Icon name="languages" size={20} /> {item.title}</h3>
+                            <div className="space-y-2 mb-6 text-sm text-gray-600 italic">
+                                <p>🇺🇿 {item.explanation.uz}</p>
+                                <p>🇷🇺 {item.explanation.ru}</p>
+                                <p>🇬🇧 {item.explanation.en}</p>
+                            </div>
+                            <div className="space-y-4">
+                                {item.examples.map((ex, i) => (
+                                    <div key={i} className="bg-gray-50 p-4 rounded-2xl border-l-4 border-blue-400 shadow-sm">
+                                        <p className="text-lg font-bold text-gray-900">{ex.cn}</p>
+                                        <p className="text-sm text-blue-500 mb-2 font-medium">{ex.pinyin}</p>
+                                        <div className="text-xs space-y-1 text-gray-500 font-medium bg-white/50 p-2 rounded-lg">
+                                            <p>UZ: {ex.uz}</p>
+                                            <p>RU: {ex.ru}</p>
+                                            <p>EN: {ex.en}</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            );
+
+            const renderDialogue = () => {
+                const dialogue = HSK3_DATA.dialogues[activeDialogue];
+                return (
+                    <div className="space-y-6 pb-12 animate-in slide-in-from-right duration-300 max-w-2xl mx-auto px-4 pt-8">
+                        <div className="flex justify-between items-center mb-4">
+                            <div className="flex items-center gap-2">
+                                <button onClick={() => setActiveTab('home')} className="p-2 hover:bg-gray-100 rounded-full"><Icon name="chevron-left" /></button>
+                                <h2 className="text-2xl font-bold">课文 Texts</h2>
+                            </div>
+                            <button onClick={() => setShowPinyin(!showPinyin)} className={`px-4 py-1.5 rounded-xl text-xs font-black transition-all ${showPinyin ? 'bg-indigo-600 text-white shadow-md' : 'bg-gray-200 text-gray-600'}`}>
+                                {showPinyin ? "HIDE PINYIN" : "SHOW PINYIN"}
+                            </button>
+                        </div>
+                        <div className="flex overflow-x-auto gap-2 pb-2 no-scrollbar">
+                            {HSK3_DATA.dialogues.map((d, idx) => (
+                                <button key={d.id} onClick={() => setActiveDialogue(idx)} className={`whitespace-nowrap px-4 py-2 rounded-2xl text-xs font-bold transition-all ${activeDialogue === idx ? 'bg-purple-600 text-white shadow-lg' : 'bg-white text-gray-400 border border-gray-100'}`}>Text {d.id}</button>
+                            ))}
+                        </div>
+                        <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
+                            <div className="flex items-center gap-2 mb-8 text-purple-600 bg-purple-50 w-fit px-4 py-1.5 rounded-full">
+                                <Icon name="map-pin" size={16} /><span className="font-bold text-xs italic">{dialogue.location}</span>
+                            </div>
+                            <div className="space-y-10">
+                                {dialogue.lines.map((line, lIdx) => {
+                                    const isEven = lIdx % 2 === 0;
+                                    return (
+                                        <div key={lIdx} className={`flex flex-col ${isEven ? 'items-start' : 'items-end'}`}>
+                                            <div className={`max-w-[95%] p-4 rounded-3xl shadow-sm border ${isEven ? 'bg-gray-50 rounded-tl-none border-blue-100' : 'bg-indigo-50 rounded-tr-none border-indigo-100'}`}>
+                                                <p className="text-[10px] font-black text-gray-400 mb-1 uppercase tracking-widest">{line.role}</p>
+                                                <p className="text-xl font-bold text-gray-900 leading-tight">{line.cn}</p>
+                                                {showPinyin && <p className="text-sm text-indigo-500 mt-2 font-medium italic">{line.pinyin}</p>}
+                                                <div className="mt-4 pt-3 border-t border-gray-200/50 space-y-1 text-[11px] text-gray-500 italic leading-relaxed">
+                                                    <p><span className="font-bold mr-1">UZ:</span> {line.uz}</p>
+                                                    <p><span className="font-bold mr-1">RU:</span> {line.ru}</p>
+                                                    <p><span className="font-bold mr-1">EN:</span> {line.en}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-32">
+                    {activeTab === 'home' ? renderHome() : 
+                     activeTab === 'vocab' ? renderVocab() :
+                     activeTab === 'vocabTest' ? renderVocabTest() :
+                     activeTab === 'grammar' ? renderGrammar() : renderDialogue()}
+                    
+                    <footer className="mt-12 mb-8 text-center border-t border-slate-200 pt-8 max-w-2xl mx-auto px-4">
+                        <p className="text-slate-400 text-xs font-medium tracking-wide">
+                            {HSK3_DATA.copyright}
+                        </p>
+                    </footer>
+
+                    <nav className={`fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-xl border-t border-slate-100 px-6 py-4 flex justify-around items-center z-50 transition-transform duration-300 shadow-[0_-4px_10px_rgba(0,0,0,0.03)] ${activeTab === 'home' ? 'translate-y-full' : 'translate-y-0'}`}>
+                        <button onClick={() => setActiveTab('home')} className="flex flex-col items-center gap-1 text-slate-400 hover:text-blue-600 transition-colors"><Icon name="home" size={22} /><span className="text-[9px] font-black uppercase">Home</span></button>
+                        <button onClick={() => setActiveTab('vocab')} className={`flex flex-col items-center gap-1 ${activeTab === 'vocab' ? 'text-blue-600' : 'text-slate-400'}`}><Icon name="book-open" size={22} /><span className="text-[9px] font-black uppercase tracking-tighter">Vocab</span></button>
+                        <button onClick={() => setActiveTab('vocabTest')} className={`flex flex-col items-center gap-1 ${activeTab === 'vocabTest' ? 'text-blue-600' : 'text-slate-400'}`}><Icon name="trophy" size={22} /><span className="text-[9px] font-black uppercase tracking-tighter">V-Test</span></button>
+                        <button onClick={() => setActiveTab('grammar')} className={`flex flex-col items-center gap-1 ${activeTab === 'grammar' ? 'text-blue-600' : 'text-slate-400'}`}><Icon name="pen-tool" size={22} /><span className="text-[9px] font-black uppercase tracking-tighter">Grammar</span></button>
+                    </nav>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
